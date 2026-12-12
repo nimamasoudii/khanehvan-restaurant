@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>گارسون | خانه ون</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tahoma,sans-serif;background:#120c08;color:#f5e8d3;min-height:100vh;padding:16px}
+h1{color:#c9a86c;text-align:center;margin:12px 0;font-size:1.3rem}
+.status{text-align:center;font-size:.85rem;margin-bottom:16px;padding:8px;border-radius:8px}
+.status.ok{background:#1a3a1a;color:#8fbc6b}
+.status.no{background:#3a1a1a;color:#e09090}
+.order{background:#1f1610;border:1px solid #c9a86c33;border-radius:12px;padding:14px;margin-bottom:12px}
+.order h3{color:#c9a86c;font-size:1rem;margin-bottom:6px}
+.order .meta{font-size:.8rem;color:#b8a58a;margin-bottom:8px}
+.order .items{font-size:.9rem;margin-bottom:10px}
+.order button{background:#8b5a2b;color:#fff;border:none;border-radius:8px;padding:6px 12px;margin-left:6px;cursor:pointer;font-family:inherit;font-size:.85rem}
+.order button.done{background:#6b8e4e}
+.order button.cancel{background:#a15c4e}
+.empty{text-align:center;color:#b8a58a;margin-top:40px}
+</style>
+</head>
+<body>
+<h1>پنل گارسون</h1>
+<div class="status no" id="status">در حال اتصال...</div>
+<div id="list"></div>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCdgiMnZd-9b5vh3BMdhBizP2YFssL5lXQ",
+  authDomain: "khanehvan-1405-2b119.firebaseapp.com",
+  databaseURL: "https://khanehvan-1405-2b119-default-rtdb.firebaseio.com",
+  projectId: "khanehvan-1405-2b119",
+  storageBucket: "khanehvan-1405-2b119.firebasestorage.app",
+  messagingSenderId: "189469203194",
+  appId: "1:189469203194:web:006634957f2c07e72ec743"
+};
+let db = null, firebaseReady = false;
+function initFirebase() {
+  try {
+    if (typeof firebase === "undefined") return false;
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    db = firebase.database(); firebaseReady = true; return true;
+  } catch (e) { firebaseReady = false; return false; }
+}
+function onOrders(callback) {
+  if (!firebaseReady || !db) return;
+  db.ref("orders").limitToLast(50).on("value", snap => {
+    const data = snap.val() || {};
+    const list = Object.keys(data).map(id => ({ id, ...data[id] }));
+    list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    callback(list);
+  });
+}
+function updateOrderStatus(id, status, callback) {
+  if (!firebaseReady || !db) { if (callback) callback(false); return; }
+  db.ref("orders/" + id).update({ status }).then(() => { if (callback) callback(true); }).catch(() => { if (callback) callback(false); });
+}
+function render(orders){
+  const el=document.getElementById('list');
+  if(!orders||!orders.length){el.innerHTML='<p class="empty">سفارشی نیست</p>';return;}
+  el.innerHTML=orders.map(o=>{
+    const items=(o.items||[]).map(i=>`${i.name} × ${i.quantity}`).join('، ');
+    const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('fa-IR'):'';
+    return `<div class="order"><h3>میز ${o.tableNumber||'-'} ${o.customerName?'— '+o.customerName:''}</h3><div class="meta">${time} | ${o.status||'pending'}</div><div class="items">${items}</div><button class="done" onclick="setStatus('${o.id}','done')">تحویل شد</button><button onclick="setStatus('${o.id}','preparing')">در حال آماده‌سازی</button><button class="cancel" onclick="setStatus('${o.id}','cancelled')">لغو</button></div>`;
+  }).join('');
+}
+function setStatus(id,status){updateOrderStatus(id,status,ok=>{if(!ok)alert('خطا در تغییر وضعیت');});}
+initFirebase();
+const st=document.getElementById('status');
+if(firebaseReady){st.textContent='● متصل — دریافت زنده';st.className='status ok';onOrders(render);}
+else{st.textContent='● بدون اتصال';st.className='status no';document.getElementById('list').innerHTML='<p class="empty">Firebase متصل نیست</p>';}
+</script>
+</body>
+</html>
