@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منوی خانه ون</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tahoma,sans-serif;background:#120c08;color:#f5e8d3;min-height:100vh;padding:16px}
+h1{color:#c9a86c;text-align:center;margin:12px 0 8px;font-size:1.4rem}
+.status{text-align:center;font-size:.85rem;margin-bottom:16px;padding:8px;border-radius:8px}
+.status.ok{background:#1a3a1a;color:#8fbc6b}
+.status.no{background:#3a1a1a;color:#e09090}
+.cat{margin-bottom:20px}
+.cat h2{color:#c9a86c;font-size:1.1rem;margin-bottom:8px;border-bottom:1px solid #c9a86c44;padding-bottom:4px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#1f1610;border-radius:10px;margin-bottom:6px}
+.item button{background:#8b5a2b;color:#fff;border:none;border-radius:8px;padding:6px 14px;cursor:pointer;font-family:inherit}
+.cart{position:fixed;bottom:0;left:0;right:0;background:#1f1610;border-top:1px solid #c9a86c44;padding:12px 16px}
+.cart button{width:100%;background:#8b5a2b;color:#fff;border:none;border-radius:10px;padding:12px;font-size:1rem;cursor:pointer;font-family:inherit}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10;padding:20px}
+.overlay.open{display:flex;align-items:flex-end;justify-content:center}
+.panel{background:#1f1610;border-radius:16px 16px 0 0;padding:20px;width:100%;max-width:480px;max-height:80vh;overflow:auto}
+.panel input{width:100%;padding:10px;margin:6px 0 12px;border-radius:8px;border:1px solid #c9a86c44;background:#120c08;color:#f5e8d3;font-family:inherit}
+.panel .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #c9a86c22}
+</style>
+</head>
+<body>
+<h1>خانه ون</h1>
+<div class="status no" id="status">در حال اتصال...</div>
+<div id="menu"></div>
+<div class="cart"><button id="openCart">سبد خرید (<span id="count">0</span>)</button></div>
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2 style="color:#c9a86c;margin-bottom:12px">سفارش</h2>
+    <div id="cartItems"></div>
+    <label>نام</label>
+    <input id="name" placeholder="نام شما">
+    <label>شماره میز</label>
+    <input id="table" placeholder="مثلاً ۵">
+    <button id="send" style="width:100%;background:#6b8e4e;color:#fff;border:none;border-radius:10px;padding:12px;margin-top:8px;font-family:inherit;cursor:pointer">ارسال به گارسون</button>
+    <button id="close" style="width:100%;background:transparent;color:#c9a86c;border:1px solid #c9a86c44;border-radius:10px;padding:10px;margin-top:8px;font-family:inherit;cursor:pointer">بستن</button>
+  </div>
+</div>
+<script src="firebase-config.js"></script>
+<script src="menu-data.js"></script>
+<script>
+let menu=null, cart={};
+function render(){
+  const el=document.getElementById('menu');
+  if(!menu){el.innerHTML='<p style="text-align:center">بارگذاری...</p>';return;}
+  el.innerHTML=menu.categories.map(c=>`<div class="cat"><h2>${c.name}</h2>${c.items.map(i=>`<div class="item"><span>${i.name} — ${i.price!=null?i.price.toLocaleString('fa-IR')+' ت':'-'}</span><button onclick="add('${i.id}')">+</button></div>`).join('')}</div>`).join('');
+  document.getElementById('count').textContent=Object.values(cart).reduce((a,b)=>a+b,0);
+}
+function add(id){cart[id]=(cart[id]||0)+1;render();}
+function find(id){for(const c of (menu&&menu.categories)||[]){const i=c.items.find(x=>x.id===id);if(i)return i;}return null;}
+document.getElementById('openCart').onclick=()=>{
+  const items=Object.entries(cart).map(([id,q])=>{const i=find(id);return i?`<div class="row"><span>${i.name} × ${q}</span><span>${i.price!=null?(i.price*q).toLocaleString('fa-IR'):'-'}</span></div>`:''}).join('');
+  document.getElementById('cartItems').innerHTML=items||'<p>سبد خالی است</p>';
+  document.getElementById('overlay').classList.add('open');
+};
+document.getElementById('close').onclick=()=>document.getElementById('overlay').classList.remove('open');
+document.getElementById('send').onclick=()=>{
+  const table=document.getElementById('table').value.trim();
+  const name=document.getElementById('name').value.trim();
+  if(!table){alert('شماره میز را وارد کنید');return;}
+  const items=Object.entries(cart).map(([id,q])=>{const i=find(id);return i?{id,name:i.name,quantity:q,unitPrice:i.price}:null}).filter(Boolean);
+  if(!items.length){alert('سبد خالی است');return;}
+  sendOrder({customerName:name,tableNumber:table,items,total:items.reduce((s,i)=>s+(i.unitPrice||0)*i.quantity,0)},(ok,err)=>{
+    if(ok){alert('سفارش ارسال شد');cart={};render();document.getElementById('overlay').classList.remove('open');}
+    else alert('خطا: '+(err||'اتصال برقرار نیست'));
+  });
+};
+initFirebase();
+const st=document.getElementById('status');
+if(firebaseReady){st.textContent='● متصل';st.className='status ok';}else{st.textContent='● بدون اتصال';st.className='status no';}
+loadMenu(m=>{menu=m;render();});
+onMenuChange(m=>{menu=m;render();});
+</script>
+</body>
+</html>
