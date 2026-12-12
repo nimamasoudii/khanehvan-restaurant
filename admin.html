@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ادمین | خانه ون</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tahoma,sans-serif;background:#120c08;color:#f5e8d3;min-height:100vh;padding:16px}
+h1{color:#c9a86c;text-align:center;margin:12px 0;font-size:1.3rem}
+.status{text-align:center;font-size:.85rem;margin-bottom:12px;padding:8px;border-radius:8px}
+.status.ok{background:#1a3a1a;color:#8fbc6b}
+.status.no{background:#3a1a1a;color:#e09090}
+.login{max-width:320px;margin:60px auto;background:#1f1610;padding:24px;border-radius:16px;text-align:center}
+.login input{width:100%;padding:12px;margin:12px 0;border-radius:8px;border:1px solid #c9a86c44;background:#120c08;color:#f5e8d3;font-family:inherit}
+.login button,.save{background:#8b5a2b;color:#fff;border:none;border-radius:10px;padding:12px 20px;cursor:pointer;font-family:inherit;width:100%}
+.cat{background:#1f1610;border-radius:12px;padding:12px;margin-bottom:12px}
+.cat h2{color:#c9a86c;font-size:1rem;margin-bottom:8px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.row input[type=text]{flex:1;padding:8px;border-radius:6px;border:1px solid #c9a86c33;background:#120c08;color:#f5e8d3;font-family:inherit}
+.row input[type=number]{width:90px;padding:8px;border-radius:6px;border:1px solid #c9a86c33;background:#120c08;color:#f5e8d3;font-family:inherit;text-align:center}
+.row button{background:#a15c4e;color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer}
+.add{background:#6b8e4e!important;margin-top:6px}
+#dash{display:none}
+</style>
+</head>
+<body>
+<div id="loginBox" class="login">
+  <h1>ورود ادمین</h1>
+  <input type="password" id="pass" placeholder="رمز عبور">
+  <button onclick="login()">ورود</button>
+  <p style="margin-top:12px;font-size:.8rem;color:#b8a58a">رمز: 1234</p>
+</div>
+<div id="dash">
+  <h1>مدیریت منو</h1>
+  <div class="status no" id="status">در حال اتصال...</div>
+  <button class="save" onclick="save()" style="margin-bottom:16px">ذخیره تغییرات</button>
+  <div id="editor"></div>
+</div>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCdgiMnZd-9b5vh3BMdhBizP2YFssL5lXQ",
+  authDomain: "khanehvan-1405-2b119.firebaseapp.com",
+  databaseURL: "https://khanehvan-1405-2b119-default-rtdb.firebaseio.com",
+  projectId: "khanehvan-1405-2b119",
+  storageBucket: "khanehvan-1405-2b119.firebasestorage.app",
+  messagingSenderId: "189469203194",
+  appId: "1:189469203194:web:006634957f2c07e72ec743"
+};
+let db = null, firebaseReady = false;
+function initFirebase() {
+  try {
+    if (typeof firebase === "undefined") return false;
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    db = firebase.database(); firebaseReady = true; return true;
+  } catch (e) { firebaseReady = false; return false; }
+}
+const defaultMenu = {
+  categories: [
+    { id: "breakfast", name: "صبحانه", items: [
+      { id: "b1", name: "نیمرو ساده", price: 190 },{ id: "b2", name: "نیمرو عسلی", price: 190 },
+      { id: "b3", name: "املت ربی", price: 250 },{ id: "b4", name: "املت گوجه", price: 280 },
+      { id: "b5", name: "شاپوری", price: 340 },{ id: "b6", name: "پنیر برشته", price: 320 },
+      { id: "b7", name: "سوسیس تخم مرغ", price: 330 },{ id: "b8", name: "صبحونه ایرانی", price: 470 },
+      { id: "b9", name: "صبحونه انگلیسی", price: 640 }
+    ]},
+    { id: "drinks", name: "نوشیدنی", items: [
+      { id: "d1", name: "دوغ", price: 80 },{ id: "d2", name: "دلستر", price: 90 },{ id: "d3", name: "نوشابه", price: 70 }
+    ]},
+    { id: "cafe", name: "کافه", items: [
+      { id: "c1", name: "چای محلی", price: 70 },{ id: "c2", name: "چای میوه‌ای", price: 100 },
+      { id: "c3", name: "قهوه دمی", price: 150 },{ id: "c4", name: "کیک روز", price: 190 }
+    ]},
+    { id: "burger", name: "برگر", items: [
+      { id: "bg1", name: "همبرگر کلاسیک", price: 520 },{ id: "bg2", name: "چیز برگر", price: 560 },{ id: "bg3", name: "رویال برگر", price: 695 }
+    ]},
+    { id: "plate", name: "بشقاب", items: [
+      { id: "p1", name: "لازانیا مخصوص", price: 890 },{ id: "p2", name: "بشقاب مرغ ویژه", price: 720 },{ id: "p3", name: "پاستا آلفردو", price: 690 }
+    ]}
+  ]
+};
+function loadMenu(callback) {
+  if (!firebaseReady || !db) { callback(JSON.parse(JSON.stringify(defaultMenu))); return; }
+  db.ref("menu").once("value").then(snap => {
+    const data = snap.val();
+    if (data && data.categories) callback(data);
+    else { const menu = JSON.parse(JSON.stringify(defaultMenu)); db.ref("menu").set(menu); callback(menu); }
+  }).catch(() => callback(JSON.parse(JSON.stringify(defaultMenu))));
+}
+function saveMenu(menu, callback) {
+  if (!firebaseReady || !db) { if (callback) callback(false); return; }
+  db.ref("menu").set(menu).then(() => { if (callback) callback(true); }).catch(() => { if (callback) callback(false); });
+}
+let menu=null;
+function login(){
+  if(document.getElementById('pass').value==='1234'){
+    document.getElementById('loginBox').style.display='none';
+    document.getElementById('dash').style.display='block';
+    start();
+  } else alert('رمز اشتباه');
+}
+function start(){
+  initFirebase();
+  const st=document.getElementById('status');
+  if(firebaseReady){st.textContent='● متصل';st.className='status ok';}
+  else{st.textContent='● بدون اتصال';st.className='status no';}
+  loadMenu(m=>{menu=m;render();});
+}
+function render(){
+  const el=document.getElementById('editor');
+  if(!menu)return;
+  el.innerHTML=menu.categories.map((c,ci)=>`<div class="cat"><h2>${c.name}</h2>${c.items.map((it,ii)=>`<div class="row"><input type="text" value="${it.name.replace(/"/g,'"')}" data-c="${ci}" data-i="${ii}" data-f="name"><input type="number" value="${it.price!=null?it.price:0}" data-c="${ci}" data-i="${ii}" data-f="price"><button onclick="delItem(${ci},${ii})">✕</button></div>`).join('')}<button class="add" onclick="addItem(${ci})">+ آیتم</button></div>`).join('');
+}
+function collect(){
+  document.querySelectorAll('#editor input').forEach(inp=>{
+    const c=+inp.dataset.c,i=+inp.dataset.i,f=inp.dataset.f;
+    if(f==='name') menu.categories[c].items[i].name=inp.value.trim();
+    if(f==='price') menu.categories[c].items[i].price=parseInt(inp.value)||0;
+  });
+}
+function delItem(c,i){collect();menu.categories[c].items.splice(i,1);render();}
+function addItem(c){collect();menu.categories[c].items.push({id:'n'+Date.now(),name:'آیتم جدید',price:0});render();}
+function save(){collect();saveMenu(menu,ok=>alert(ok?'ذخیره شد':'خطا در ذخیره'));}
+</script>
+</body>
+</html>
