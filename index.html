@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>خانه ون | سیستم منوی دیجیتال</title>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#120c08; --card:#1f1610; --gold:#c9a86c; --text:#f5e8d3; --muted:#b8a58a; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Vazirmatn', system-ui, sans-serif;
+      background: linear-gradient(160deg, #120c08 0%, #2a1c12 100%);
+      color: var(--text); min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 32px 16px;
+    }
+    h1 { color: var(--gold); font-size: 2rem; margin-bottom: 8px; }
+    p { color: var(--muted); margin-bottom: 36px; text-align: center; max-width: 420px; }
+    .cards { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; max-width: 900px; }
+    a.card {
+      display: block; width: 240px; padding: 28px 20px; text-align: center;
+      background: var(--card); border: 1px solid rgba(201,168,108,0.25);
+      border-radius: 16px; text-decoration: none; color: var(--text);
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+    a.card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+    a.card strong { display: block; color: var(--gold); font-size: 1.2rem; margin-bottom: 8px; }
+    a.card span { font-size: 0.9rem; color: var(--muted); }
+    footer { margin-top: 48px; font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <h1>خانه ون</h1>
+  <p>سیستم منوی دیجیتال — انتخاب پنل مورد نظر</p>
+  <div class="cards">
+    <a class="card" href="customer/">
+      <strong>منوی مشتری</strong>
+      <span>سفارش‌گیری از میز</span>
+    </a>
+    <a class="card" href="waiter/">
+      <strong>پنل گارسون</strong>
+      <span>دریافت و مدیریت سفارش‌ها</span>
+    </a>
+    <a class="card" href="admin/">
+      <strong>پنل ادمین</strong>
+      <span>قیمت‌گذاری و مدیریت منو</span>
+    </a>
+  </div>
+  <footer>متصل به Firebase · رایگان روی GitHub Pages</footer>
+</body>
+</html>
