@@ -1,8 +1,4 @@
-// ============================================================
-//  تنظیمات Firebase برای پروژه خانه ون
-//  این فایل باید در هر سه اپ (ادمین، مشتری، گارسون) یکسان باشد
-// ============================================================
-
+// تنظیمات مشترک Firebase - خانه ون
 const firebaseConfig = {
   apiKey: "AIzaSyCdgiMnZd-9b5vh3BMdhBizP2YFssL5lXQ",
   authDomain: "khanehvan-1405-2b119.firebaseapp.com",
@@ -10,21 +6,28 @@ const firebaseConfig = {
   projectId: "khanehvan-1405-2b119",
   storageBucket: "khanehvan-1405-2b119.firebasestorage.app",
   messagingSenderId: "189469203194",
-  appId: "1:189469203194:web:522c1e4302c8c09e2ec743",
-  measurementId: "G-DM8FVWP002"
+  appId: "1:189469203194:web:006634957f2c07e72ec743"
 };
 
-/**
- * بررسی می‌کند که آیا تنظیمات Firebase واقعی است یا نه.
- * اگر apiKey یا databaseURL خالی/ناقص باشد، false برمی‌گرداند.
- */
-function isFirebaseConfigured() {
-  return !!(
-    firebaseConfig &&
-    firebaseConfig.apiKey &&
-    firebaseConfig.apiKey.length > 10 &&
-    firebaseConfig.databaseURL &&
-    firebaseConfig.databaseURL.includes('firebaseio.com') &&
-    firebaseConfig.projectId
-  );
+let db = null;
+let firebaseReady = false;
+
+function initFirebase() {
+  try {
+    if (typeof firebase === "undefined") {
+      console.error("کتابخانه Firebase بارگذاری نشده");
+      return false;
+    }
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    db = firebase.database();
+    firebaseReady = true;
+    console.log("Firebase متصل شد");
+    return true;
+  } catch (e) {
+    console.error("خطای Firebase:", e);
+    firebaseReady = false;
+    return false;
+  }
 }
